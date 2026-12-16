@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173b63">
+<title>技術科教員向けサイト</title>
+<style>
+:root{--navy:#173b63;--blue:#2463a6;--pale:#edf4fb;--line:#d8e0e8;--ink:#243447;--muted:#657487;--white:#fff;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;font-size:16px;line-height:1.6}
+header{background:var(--navy);color:white;padding:22px max(20px,calc((100% - 1120px)/2));}
+header h1{font-size:clamp(23px,3vw,32px);margin:0}header p{margin:5px 0 0;color:#e4edf7}
+main{max-width:1120px;margin:24px auto;padding:0 18px 80px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 2px 8px #19324a0b}
+h2{font-size:21px;margin:0 0 14px;color:var(--navy)}h3{font-size:18px;margin:0 0 8px}
+button,.button{min-height:46px;padding:10px 16px;border:0;border-radius:9px;background:var(--blue);color:white;font-size:16px;font-weight:650;cursor:pointer}
+button.secondary{background:#e8eef5;color:var(--navy);border:1px solid #cbd7e3}
+button.danger{background:#fff0ef;color:var(--red);border:1px solid #f2c5c1}
+button:disabled{opacity:.55;cursor:not-allowed}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #b9c6d3;border-radius:8px;background:white;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-weight:650;margin:12px 0 6px}
+small,.muted{color:var(--muted)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+nav button{background:#e7edf4;color:var(--navy)}nav button.active{background:var(--navy);color:white}
+.hidden{display:none!important}.notice{padding:12px 14px;border-radius:9px;background:var(--pale);margin:10px 0}.error{background:#fff0ef;color:var(--red)}
+.card{border:1px solid var(--line);border-radius:11px;padding:16px;margin:12px 0;background:#fff}
+.card p{white-space:pre-wrap;overflow-wrap:anywhere}.meta{font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
+.tag{display:inline-block;padding:3px 9px;border-radius:20px;background:#eaf1f8;color:var(--navy);font-size:13px;margin:0 4px 4px 0}
+.checks{display:flex;gap:18px;flex-wrap:wrap}.checks label{display:flex;align-items:center;gap:8px;font-weight:500;margin:8px 0}.checks input{width:20px;height:20px}
+input[type="search"],select{min-height:46px}
+hr{border:0;border-top:1px solid var(--line)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{min-width:110px}
+.reply{margin:10px 0 0 18px;padding:12px;border-left:3px solid #c9d8e7;background:#f7f9fb;border-radius:0 8px 8px 0}
+#status{margin:0 0 14px}.spinner{color:var(--muted)}
+footer{position:fixed;right:12px;bottom:8px;font-size:12px;color:#536273;background:#ffffffdf;padding:3px 8px;border-radius:6px}
+@media(max-width:600px){main{padding:0 12px 90px;margin:14px auto}.panel{padding:15px}header{padding:18px 16px}.row{display:block}.row>*{margin-bottom:8px}nav button{flex:1 1 42%;}}
+</style>
+</head>
+<body>
+<header>
+  <h1>技術科教員向けサイト</h1>
+  <p>大分県内の技術科教員のための情報共有・授業実践・相談の場</p>
+</header>
+<main>
+  <div id="status" class="notice">Firebaseの設定を確認しています。</div>
+  <section id="loginPanel" class="panel">
+    <h2>ログイン</h2>
+    <p>本サイトは、@oen.ed.jp のアカウントを持つ大分県内の教職員向けです。</p>
+    <button id="loginBtn">OENアカウントでログイン</button>
+    <p class="muted">Google Workspaceのアカウント認証を利用します。初回ログイン時にアカウントが登録されます。</p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="panel row">
+      <div><strong id="userEmail"></strong><div class="muted">ログイン中</div></div>
+      <div style="text-align:right"><button id="logoutBtn" class="secondary">ログアウト</button></div>
+    </div>
+    <nav aria-label="メインメニュー">
+      <button class="active" data-tab="news">お知らせ</button>
+      <button data-tab="practice">授業実践</button>
+      <button data-tab="plans">指導案</button>
+      <button data-tab="consult">相談コーナー</button>
+      <button data-tab="post">投稿する</button>
+      <button data-tab="settings">通知設定</button>
+    </nav>
+    <section class="panel" id="searchPanel">
+      <h2>サイト内検索</h2>
+      <label for="siteSearch">キーワード</label>
+      <input id="siteSearch" type="search" placeholder="タイトル・内容・投稿者で検索">
+      <label for="areaSearch">技術分野の領域</label>
+      <select id="areaSearch">
+        <option value="">すべての領域</option>
+        <option value="A材料と加工">A 材料と加工</option>
+        <option value="B生物育成">B 生物育成</option>
+        <option value="Cエネルギー変換">C エネルギー変換</option>
+        <option value="D情報">D 情報</option>
+      </select>
+      <div class="actions"><button type="button" id="searchBtn">検索する</button><button type="button" class="secondary" id="clearSearch">条件をクリア</button></div>
+      <div id="searchResults" aria-live="polite"></div>
+    </section>
+
+    <section id="tab-news" class="panel tab">
+      <h2>お知らせ</h2><p class="muted">全国の公開研究会、研修会、制度・教材等の情報</p><div id="list-news">読み込み中…</div>
+    </section>
+    <section id="tab-practice" class="panel tab hidden">
+      <h2>授業実践</h2><p class="muted">県内の先生方による授業実践・レポート</p><div id="list-practice">読み込み中…</div>
+    </section>
+    <section id="tab-plans" class="panel tab hidden">
+      <h2>指導案</h2><p class="muted">授業づくりに活用できる指導案</p><div id="list-plans">読み込み中…</div>
+    </section>
+    <section id="tab-post" class="panel tab hidden">
+      <h2>情報を投稿する</h2>
+      <p class="muted">必要事項を入力して投稿してください。複数カテゴリーを選択すると、それぞれの一覧に表示されます。</p>
+      <p><a class="button-link" href="https://drive.google.com/drive/folders/1p_3bDKAiOyz_XFh5V8bzfQTuKT0Fiu_U" target="_blank" rel="noopener">Google Driveの共有資料フォルダを開く</a></p>
+      <p class="muted">資料を共有する場合は、先にGoogle Driveへアップロードし、このフォルダ内に保存してください。</p>
+      <form id="postForm">
+        <label for="postTitle">タイトル *</label><input id="postTitle" maxlength="120" required placeholder="例：県内技術科授業研究会の案内">
+        <label for="postBody">内容・概要</label><textarea id="postBody" maxlength="5000" placeholder="日時、会場、授業の概要、共有したいことなど"></textarea>
+        <label>技術分野の領域（授業実践・指導案の場合）</label>
+        <div class="checks">
+          <label><input type="checkbox" name="area" value="A材料と加工">A 材料と加工</label>
+          <label><input type="checkbox" name="area" value="B生物育成">B 生物育成</label>
+          <label><input type="checkbox" name="area" value="Cエネルギー変換">C エネルギー変換</label>
+          <label><input type="checkbox" name="area" value="D情報">D 情報</label>
+        </div>
+        <label>掲載カテゴリー（複数選択可） *</label>
+        <div class="checks">
+          <label><input type="checkbox" name="category" value="news">お知らせ</label>
+          <label><input type="checkbox" name="category" value="practice">授業実践</label>
+          <label><input type="checkbox" name="category" value="plans">指導案</label>
+        </div>
+        <button id="postSubmit" type="submit">投稿する</button>
+      </form>
+    </section>
+    <section id="tab-consult" class="panel tab hidden">
+      <h2>相談コーナー</h2>
+      <p class="muted">授業づくり、教材、評価、技術分野の指導などについて相談できます。相談ごとにスレッドが作成され、回答を追加できます。</p>
+      <form id="consultForm">
+        <label for="consultTitle">相談タイトル *</label><input id="consultTitle" maxlength="120" required placeholder="例：D(2)の双方向性の扱いについて">
+        <label for="consultBody">相談内容 *</label><textarea id="consultBody" required maxlength="5000" placeholder="状況や困っていることを具体的に入力してください。"></textarea>
+        <button type="submit" id="consultSubmit">相談を投稿する</button>
+      </form>
+      <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+      <h3>相談スレッド一覧</h3><div id="consultList">読み込み中…</div>
+    </section>
+    <section id="tab-settings" class="panel tab hidden">
+      <h2>メール通知の設定</h2>
+      <p>新しいお知らせ・授業実践・指導案の投稿や、相談スレッドへの返信をメールで受け取る設定です。</p>
+      <label class="checks"><label><input type="checkbox" id="emailNotifications">メール通知を受け取る</label></label>
+      <p class="muted">通知先はログイン中のOENアカウントです。通知メールの配信には、管理者が別途設定するサーバー側の通知処理が必要です。</p>
+      <button id="saveNotify">通知設定を保存</button>
+      <div id="notifyStatus" class="notice" style="margin-top:12px">設定を読み込み中…</div>
+    </section>
+  </section>
+</main>
+<footer>©2026 soejima hideki</footer>
+
+<script type="module">
+/*
+ * 技術科教員向けサイト
+ * 利用ライブラリ：Firebase JavaScript SDK（Google公式、CDN配信）
+ * - Authentication：Googleアカウント認証
+ * - Cloud Firestore：投稿・相談・返信の保存
+ *
+ * 導入時に下記firebaseConfigをFirebaseプロジェクトの値に置き換えてください。
+ * APIキーはFirebaseプロジェクト識別用であり、アクセス権限はFirestoreルールで制御します。
+ * 資料ファイルはGoogle Driveの共有フォルダで管理します。
+ */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyAiJ3Y2BKvF7ym-1p166dlkw_DUB-3jXto",
+  authDomain: "oita-industrial-arts.firebaseapp.com",
+  projectId: "oita-industrial-arts",
+  messagingSenderId: "48417277566",
+  appId: "1:48417277566:web:7f211549b498b882cf3a2f"
+};
+
+const $ = id => document.getElementById(id);
+const DOMAIN = "@oen.ed.jp";
+const DRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1p_3bDKAiOyz_XFh5V8bzfQTuKT0Fiu_U";
+
+let auth, db, currentUser;
+let stopPosts = null;
+let stopConsults = null;
+let allPosts = [];
+
+const status = (message, error = false) => {
+  $("status").textContent = message;
+  $("status").className = error ? "notice error" : "notice";
+};
+
+const safeText = value => {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+};
+
+const dateText = ts => {
+  return ts?.toDate
+    ? ts.toDate().toLocaleString("ja-JP")
+    : "日時不明";
+};
+
+function checkConfig(){
+  return firebaseConfig.apiKey !== "ここにAPI_KEY" &&
+    firebaseConfig.projectId !== "ここにPROJECT_ID";
+}
+if (!checkConfig()) {
+  status("利用開始前の設定が必要です。HTML内のfirebaseConfigを設定し、Firebaseの認証・データベース・ストレージを有効にしてください。", true);
+} else {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app); db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({hd:"oen.ed.jp"});
+  $("loginBtn").addEventListener("click", async () => {
+    try {
+      const result = await signInWithPopup(auth, provider);
+      if (!result.user.email?.toLowerCase().endsWith(DOMAIN)) {
+        await signOut(auth);
+        status("@oen.ed.jp のアカウントでログインしてください。", true);
+      }
+    } catch(e) { status("ログインできませんでした：" + e.message, true); }
+  });
+  $("logoutBtn").addEventListener("click", () => signOut(auth));
+  onAuthStateChanged(auth, async user => {
+    if (stopPosts) stopPosts(); if (stopConsults) stopConsults();
+    if (!user) {
+      currentUser = null; $("app").classList.add("hidden"); $("loginPanel").classList.remove("hidden");
+      status("ログインしてください。"); return;
+    }
+    if (!user.email?.toLowerCase().endsWith(DOMAIN)) {
+      await signOut(auth); status("@oen.ed.jp のアカウントのみ利用できます。", true); return;
+    }
+    currentUser = user;
+    $("loginPanel").classList.add("hidden"); $("app").classList.remove("hidden");
+    $("userEmail").textContent = user.email;
+    status("ログインしました。投稿・相談を利用できます。");
+    // 初回ログイン時に利用者プロフィールを登録（メールアドレスと表示名のみ）
+    await setDoc(doc(db,"users",user.uid), {
+      email:user.email, displayName:user.displayName || user.email, lastLogin:serverTimestamp()
+    }, {merge:true});
+    const profile = await getDoc(doc(db,"users",user.uid));
+    $("emailNotifications").checked = profile.exists() && profile.data().notificationEnabled === true;
+    $("notifyStatus").textContent = "現在の通知設定を読み込みました。";
+    subscribePosts(); subscribeConsults();
+  });
+}
+
+document.querySelectorAll("nav button").forEach(button => button.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b===button));
+  document.querySelectorAll(".tab").forEach(t => t.classList.add("hidden"));
+  $("tab-"+button.dataset.tab).classList.remove("hidden");
+}));
+
+function subscribePosts(){
+  const q = query(collection(db,"posts"), orderBy("createdAt","desc"));
+  stopPosts = onSnapshot(q, snap => {
+    const buckets = {news:[],practice:[],plans:[]};
+    allPosts = [];
+    snap.forEach(d => {
+      const p = d.data();
+      allPosts.push({id:d.id,...p});
+      (p.categories || []).forEach(c => { if(buckets[c]) buckets[c].push({id:d.id,...p}); });
+    });
+    renderPosts("news",buckets.news); renderPosts("practice",buckets.practice); renderPosts("plans",buckets.plans);
+  }, e => status("投稿の読み込みに失敗しました："+e.message,true));
+}
+function renderPosts(category, posts){
+  const el = $("list-"+category);
+  if(!posts.length){el.innerHTML='<p class="muted">まだ投稿はありません。</p>';return;}
+  el.innerHTML = posts.map(p => `
+    <article class="card">
+      <h3>${safeText(p.title)}</h3>
+      <div class="meta"><span>${safeText(p.authorName || p.authorEmail)}</span><span>${dateText(p.createdAt)}</span></div>
+      <p>${safeText(p.body)}</p>
+      <div>${(p.categories||[]).map(c=>`<span class="tag">${({news:"お知らせ",practice:"授業実践",plans:"指導案"})[c]||c}</span>`).join("")}
+      ${(p.areas||[]).map(a=>`<span class="tag">${safeText(a)}</span>`).join("")}</div>
+      ${p.filePath ? `<p><a href="#" class="private-file" data-path="${safeText(p.filePath)}" data-name="${safeText(p.fileName)}">添付ファイル：${safeText(p.fileName)}（ログイン利用者のみ）</a></p>` : ""}
+    </article>`).join("");
+}
+
+$("postForm").addEventListener("submit", async e => {
+  e.preventDefault(); if(!currentUser) return;
+  const title=$("postTitle").value.trim(), body=$("postBody").value.trim();
+  const categories=[...document.querySelectorAll('input[name="category"]:checked')].map(x=>x.value);
+  const areas=[...document.querySelectorAll('input[name="area"]:checked')].map(x=>x.value);
+  if(!title || !categories.length){status("タイトルとカテゴリーを入力・選択してください。",true);return;}
+  $("postSubmit").disabled=true;
+  try{
+    const filePath="",fileName="";
+    await addDoc(collection(db,"posts"),{
+      title,body,categories,areas,filePath,fileName,authorUid:currentUser.uid,
+      authorEmail:currentUser.email,authorName:currentUser.displayName || currentUser.email,
+      createdAt:serverTimestamp()
+    });
+    e.target.reset(); status("投稿しました。各カテゴリーの一覧に表示されます。");
+    showTab("news");
+  }catch(err){status("投稿に失敗しました："+err.message,true);}
+  finally{$("postSubmit").disabled=false;}
+});
+
+function showTab(name){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.add("hidden"));
+  $("tab-"+name).classList.remove("hidden");
+}
+
+
+// 検索：投稿データを取得後、タイトル・本文・投稿者・領域を対象に絞り込む
+function runSearch(){
+  const keyword=$("siteSearch").value.trim().toLocaleLowerCase("ja");
+  const area=$("areaSearch").value;
+  const matches=allPosts.filter(p=>{
+    const text=[p.title,p.body,p.authorName,p.authorEmail].join(" ").toLocaleLowerCase("ja");
+    return (!keyword || text.includes(keyword)) && (!area || (p.areas||[]).includes(area));
+  });
+  const target=$("searchResults");
+  if(!matches.length){target.innerHTML='<p class="muted">該当する投稿はありません。</p>';return;}
+  target.innerHTML=`<h3>検索結果：${matches.length}件</h3>`+matches.map(p=>`
+    <article class="card"><h3>${safeText(p.title)}</h3>
+    <div class="meta"><span>${safeText(p.authorName||p.authorEmail)}</span><span>${dateText(p.createdAt)}</span></div>
+    <p>${safeText(p.body)}</p><div>${(p.categories||[]).map(c=>`<span class="tag">${({news:"お知らせ",practice:"授業実践",plans:"指導案"})[c]||c}</span>`).join("")}
+    ${(p.areas||[]).map(a=>`<span class="tag">${safeText(a)}</span>`).join("")}</div>
+    ${p.filePath?`<p><a href="#" class="private-file" data-path="${safeText(p.filePath)}" data-name="${safeText(p.fileName)}">添付ファイル：${safeText(p.fileName)}</a></p>`:""}</article>`).join("");
+}
+$("searchBtn").addEventListener("click",runSearch);
+$("clearSearch").addEventListener("click",()=>{$("siteSearch").value="";$("areaSearch").value="";$("searchResults").innerHTML="";});
+$("siteSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();runSearch();}});
+$("areaSearch").addEventListener("change",runSearch);
+
+// メール通知の受信希望をユーザープロフィールに保存する。
+// 実際のメール送信はクライアントでは行わず、Cloud Functions等のサーバー側処理に委ねる。
+$("saveNotify").addEventListener("click",async()=>{
+  if(!currentUser)return;
+  $("saveNotify").disabled=true;
+  try{
+    await setDoc(doc(db,"users",currentUser.uid),{
+      notificationEnabled:$("emailNotifications").checked,
+      notificationUpdatedAt:serverTimestamp()
+    },{merge:true});
+    $("notifyStatus").textContent="通知設定を保存しました。";
+  }catch(err){$("notifyStatus").textContent="保存できませんでした："+err.message;}
+  finally{$("saveNotify").disabled=false;}
+});
+
+function subscribeConsults(){
+  const q=query(collection(db,"consultations"),orderBy("createdAt","desc"));
+  stopConsults=onSnapshot(q,snap=>{
+    const el=$("consultList");
+    if(snap.empty){el.innerHTML='<p class="muted">相談はまだありません。</p>';return;}
+    el.innerHTML="";
+    snap.forEach(d=>{
+      const c=d.data(), card=document.createElement("article");
+      card.className="card";
+      card.innerHTML=`<h3>${safeText(c.title)}</h3><div class="meta"><span>${safeText(c.authorName||c.authorEmail)}</span><span>${dateText(c.createdAt)}</span></div><p>${safeText(c.body)}</p><div id="replies-${d.id}"><span class="muted">返信を読み込み中…</span></div><form data-id="${d.id}" class="replyForm"><label>回答・返信</label><textarea name="reply" required maxlength="3000" placeholder="回答を入力してください"></textarea><button type="submit">返信する</button></form>`;
+      el.appendChild(card); subscribeReplies(d.id);
+    });
+  },e=>status("相談の読み込みに失敗しました："+e.message,true));
+}
+const replyStops={};
+function subscribeReplies(id){
+  if(replyStops[id]) replyStops[id]();
+  const q=query(collection(db,"consultations",id,"replies"),orderBy("createdAt","asc"));
+  replyStops[id]=onSnapshot(q,snap=>{
+    const target=$("replies-"+id); if(!target)return;
+    target.innerHTML=snap.empty?'<p class="muted">まだ回答はありません。</p>':
+      snap.docs.map(d=>{const r=d.data();return `<div class="reply"><div class="meta"><span>${safeText(r.authorName||r.authorEmail)}</span><span>${dateText(r.createdAt)}</span></div><p>${safeText(r.body)}</p></div>`;}).join("");
+  });
+}
+$("consultForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!currentUser)return;
+  const title=$("consultTitle").value.trim(),body=$("consultBody").value.trim();
+  if(!title||!body)return;
+  $("consultSubmit").disabled=true;
+  try{
+    await addDoc(collection(db,"consultations"),{
+      title,body,authorUid:currentUser.uid,authorEmail:currentUser.email,
+      authorName:currentUser.displayName||currentUser.email,createdAt:serverTimestamp()
+    });
+    e.target.reset();status("相談を投稿しました。");
+  }catch(err){status("相談の投稿に失敗しました："+err.message,true);}
+  finally{$("consultSubmit").disabled=false;}
+});
+$("consultList").addEventListener("submit",async e=>{
+  if(!e.target.matches(".replyForm"))return;
+  e.preventDefault();if(!currentUser)return;
+  const id=e.target.dataset.id,body=new FormData(e.target).get("reply").toString().trim();
+  if(!body)return;
+  const btn=e.target.querySelector("button");btn.disabled=true;
+  try{
+    await addDoc(collection(db,"consultations",id,"replies"),{
+      body,authorUid:currentUser.uid,authorEmail:currentUser.email,
+      authorName:currentUser.displayName||currentUser.email,createdAt:serverTimestamp()
+    });
+    e.target.reset();status("返信しました。");
+  }catch(err){status("返信に失敗しました："+err.message,true);}
+  finally{btn.disabled=false;}
+});
+</script>
+</body>
+</html>
